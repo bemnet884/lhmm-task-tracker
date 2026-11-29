@@ -44,7 +44,7 @@ export function LoginForm() {
         <CardDescription>Sign in with your team account</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} method="post" className="space-y-4">
+        <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
