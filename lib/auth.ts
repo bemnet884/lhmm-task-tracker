@@ -42,6 +42,7 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true, // accounts are created by the admin only
     minPasswordLength: 8,
+    revokeSessionsOnPasswordReset: true,
     // invite links are reset-password tokens that live for 7 days
     resetPasswordTokenExpiresIn: 60 * 60 * 24 * 7,
     // We don't email the token. We store it so the admin can copy the invite link.
@@ -50,6 +51,22 @@ export const auth = betterAuth({
         where: { id: user.id },
         data: { inviteToken: token },
       });
+    },
+    onPasswordReset: async ({ user }) => {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { inviteToken: null },
+      });
+    },
+  },
+
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 60,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/reset-password": { window: 60, max: 5 },
     },
   },
 

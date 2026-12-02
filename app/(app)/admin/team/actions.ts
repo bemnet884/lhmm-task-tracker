@@ -10,15 +10,25 @@ import { requireAdmin } from "@/lib/session";
 type Result = { ok: true; inviteLink?: string } | { ok: false; error: string };
 
 const memberSchema = z.object({
-  name: z.string().trim().min(2, "Name is too short"),
-  email: z.string().trim().toLowerCase().email("Invalid email"),
-  phone: z.string().trim().optional(),
+  name: z.string().trim().min(2, "Name is too short").max(100, "Name is too long"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, "Email is too long")
+    .email("Invalid email"),
+  phone: z.string().trim().max(20, "Phone number is too long").optional(),
   role: z.enum(["ADMIN", "MEMBER"]),
 });
 
 // Uses Better Auth's reset-password flow to mint a token. Our sendResetPassword
 // hook (lib/auth.ts) saves it on the user, so we read it back here.
 async function createInviteLink(userId: string, email: string) {
+  const baseUrl = process.env.BETTER_AUTH_URL;
+  if (!baseUrl) {
+    throw new Error("BETTER_AUTH_URL is not configured");
+  }
+
   await prisma.user.update({
     where: { id: userId },
     data: { inviteToken: null },
@@ -34,7 +44,7 @@ async function createInviteLink(userId: string, email: string) {
       select: { inviteToken: true },
     });
     if (u?.inviteToken) {
-      return `${process.env.BETTER_AUTH_URL}/set-password?token=${u.inviteToken}`;
+      return `${baseUrl}/set-password?token=${u.inviteToken}`;
     }
     await new Promise((r) => setTimeout(r, 200));
   }
@@ -103,7 +113,10 @@ export async function setMemberActive(
     return { ok: false, error: "You can't deactivate your own account" };
   }
 
-  await prisma.user.update({ where: { id }, data: { active } });
+  await prisma.user.update({
+    where: { id },
+    data: active ? { active } : { active, inviteToken: null },
+  });
   if (!active) {
     // kick them out immediately
     await prisma.session.deleteMany({ where: { userId: id } });
@@ -114,8 +127,22 @@ export async function setMemberActive(
 
 export async function regenerateInvite(id: string): Promise<Result> {
   await requireAdmin();
-  const user = await prisma.user.findUnique({ where: { id } });
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      email: true,
+      active: true,
+      accounts: { select: { id: true } },
+    },
+  });
   if (!user) return { ok: false, error: "Member not found" };
+  if (!user.active) {
+    return { ok: false, error: "Cannot invite a deactivated member" };
+  }
+  if (user.accounts.length > 0) {
+    return { ok: false, error: "Member has already set their password" };
+  }
 
   try {
     return {
