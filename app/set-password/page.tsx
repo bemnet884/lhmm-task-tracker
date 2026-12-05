@@ -1,3 +1,4 @@
+import { Logo } from "@/components/logo";
 import { SetPasswordForm } from "./set-password-form";
 
 export default async function SetPasswordPage({
@@ -7,7 +8,8 @@ export default async function SetPasswordPage({
 }) {
   const { token } = await searchParams;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-muted/40 px-4 py-8 sm:px-6">
+      <Logo />
       <SetPasswordForm token={token} />
     </main>
   );
