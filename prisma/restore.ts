@@ -40,6 +40,7 @@ async function main() {
     accounts = [],
     sessions = [],
     verifications = [],
+    categories = [],
     tasks = [],
     taskAssignees = [],
     comments = [],
@@ -52,6 +53,7 @@ async function main() {
       await tx.comment.deleteMany({});
       await tx.taskAssignee.deleteMany({});
       await tx.task.deleteMany({});
+      await tx.category.deleteMany({});
       await tx.verification.deleteMany({});
       await tx.session.deleteMany({});
       await tx.account.deleteMany({});
@@ -61,6 +63,7 @@ async function main() {
       if (accounts.length) await tx.account.createMany({ data: accounts });
       if (sessions.length) await tx.session.createMany({ data: sessions });
       if (verifications.length) await tx.verification.createMany({ data: verifications });
+      if (categories.length) await tx.category.createMany({ data: categories });
       if (tasks.length) await tx.task.createMany({ data: tasks });
       if (taskAssignees.length) await tx.taskAssignee.createMany({ data: taskAssignees });
       if (comments.length) await tx.comment.createMany({ data: comments });

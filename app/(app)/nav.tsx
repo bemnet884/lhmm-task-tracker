@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays, ClipboardCheck, LayoutDashboard, List, Users,
+  CalendarDays, ClipboardCheck, LayoutDashboard, List, Tags, Users,
 } from "lucide-react";
 
 const ICONS = {
@@ -12,6 +12,7 @@ const ICONS = {
   mine: ClipboardCheck,
   all: List,
   team: Users,
+  categories: Tags,
 };
 
 export type NavLink = {

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { addDays, dayKey, dayLabel, mondayOf, startOfDay, weekDays } from "@/lib/dates";
-import { getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
+import { getCategories, getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
 import { WeekBoard } from "./week-board";
 
 export default async function WeekPage({
@@ -17,19 +17,23 @@ export default async function WeekPage({
   const monday = mondayOf(anchor);
   const days = weekDays(monday);
 
-  const tasks = await prisma.task.findMany({
-    where: {
-      dueDate: { gte: startOfDay(monday), lt: startOfDay(addDays(monday, 7)) },
-    },
-    orderBy: { dueDate: "asc" },
-    include: taskInclude,
-  });
+  const [tasks, categories] = await Promise.all([
+    prisma.task.findMany({
+      where: {
+        dueDate: { gte: startOfDay(monday), lt: startOfDay(addDays(monday, 7)) },
+      },
+      orderBy: { dueDate: "asc" },
+      include: taskInclude,
+    }),
+    getCategories(),
+  ]);
 
   const isAdmin = user.role === "ADMIN";
 
   return (
     <WeekBoard
       tasks={tasks.map(toTaskView)}
+      categories={categories}
       days={days.map((key) => ({ key, label: dayLabel(key) }))}
       today={today}
       prevStart={addDays(monday, -7)}

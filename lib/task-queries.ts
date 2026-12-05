@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { dayKey, dayLabel, timeLabel, toInputValue } from "./dates";
+import { DEFAULT_CATEGORIES, type CategoryItem } from "./task-constants";
 import type { PickerUser, TaskView } from "./task-types";
 
 export const taskInclude = {
@@ -47,4 +48,24 @@ export async function getPickerUsers(): Promise<PickerUser[]> {
     name: u.name,
     openTasks: u._count.assignments,
   }));
+}
+
+export async function getCategories(): Promise<CategoryItem[]> {
+  let rows = await prisma.category.findMany({
+    orderBy: [{ isDefault: "desc" }, { label: "asc" }],
+    select: { id: true, slug: true, label: true, color: true, isDefault: true },
+  });
+
+  if (rows.length === 0) {
+    await prisma.category.createMany({
+      data: [...DEFAULT_CATEGORIES],
+      skipDuplicates: true,
+    });
+    rows = await prisma.category.findMany({
+      orderBy: [{ isDefault: "desc" }, { label: "asc" }],
+      select: { id: true, slug: true, label: true, color: true, isDefault: true },
+    });
+  }
+
+  return rows;
 }

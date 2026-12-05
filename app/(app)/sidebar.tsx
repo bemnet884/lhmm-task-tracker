@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Logo } from "@/components/logo";
@@ -18,19 +18,29 @@ export function Sidebar({
   user: { name: string; role: string; initials: string };
   bell: React.ReactNode;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem(KEY) === "1");
-    } catch { }
-  }, []);
+  const collapsed = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("sidebar-collapsed-change", cb);
+      window.addEventListener("storage", cb);
+      return () => {
+        window.removeEventListener("sidebar-collapsed-change", cb);
+        window.removeEventListener("storage", cb);
+      };
+    },
+    () => {
+      try {
+        return localStorage.getItem(KEY) === "1";
+      } catch {
+        return false;
+      }
+    },
+    () => false
+  );
 
   function toggle() {
-    const next = !collapsed;
-    setCollapsed(next);
     try {
-      localStorage.setItem(KEY, next ? "1" : "0");
+      localStorage.setItem(KEY, !collapsed ? "1" : "0");
+      window.dispatchEvent(new Event("sidebar-collapsed-change"));
     } catch { }
   }
 

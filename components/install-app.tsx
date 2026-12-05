@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -11,22 +11,28 @@ type InstallEvent = Event & {
 
 export function InstallApp() {
   const [event, setEvent] = useState<InstallEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
-  const [ios, setIos] = useState(false);
+  const [justInstalled, setJustInstalled] = useState(false);
+  const standalone = useSyncExternalStore(
+    () => () => {},
+    () =>
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    () => false
+  );
+  const ios = useSyncExternalStore(
+    () => () => {},
+    () => /iphone|ipad|ipod/i.test(navigator.userAgent),
+    () => false
+  );
+  const installed = standalone || justInstalled;
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    setInstalled(standalone);
-    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
-
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setEvent(e as InstallEvent);
     };
     const onInstalled = () => {
-      setInstalled(true);
+      setJustInstalled(true);
       setEvent(null);
     };
 
@@ -41,7 +47,7 @@ export function InstallApp() {
   if (installed) {
     return (
       <p className="text-sm text-muted-foreground">
-        ✓ You're using the installed app.
+        ✓ You&apos;re using the installed app.
       </p>
     );
   }

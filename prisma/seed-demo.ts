@@ -1,6 +1,5 @@
 import {
   PrismaClient,
-  type TaskCategory,
   type TaskStatus,
   type Priority,
 } from "@prisma/client";
@@ -25,7 +24,7 @@ type Demo = {
   time: string;
   title: string;
   description: string;
-  category: TaskCategory;
+  category: string;
   priority: Priority;
   status: TaskStatus;
   who: string[];

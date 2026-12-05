@@ -9,31 +9,38 @@ import { Badge } from "@/components/ui/badge";
 import {
   Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle,
 } from "@/components/ui/sheet";
-import { CATEGORIES, PRIORITIES, STATUSES, type Status } from "@/lib/task-constants";
+import {
+  getCategoryMeta, PRIORITIES, STATUSES, toCategoryMap, type CategoryItem, type Status,
+} from "@/lib/task-constants";
 import type { CommentView, TaskView } from "@/lib/task-types";
 import {
   addComment, getComments, updateFileLink, updateStatus,
 } from "@/app/(app)/tasks/actions";
 
 export function TaskDetailSheet({
-  task, currentUserId, isAdmin, onClose, onEdit,
+  task, currentUserId, isAdmin, categories = [], onClose, onEdit,
 }: {
   task: TaskView | null;
   currentUserId: string;
   isAdmin: boolean;
+  categories?: CategoryItem[];
   onClose: () => void;
   onEdit: (task: TaskView) => void;
 }) {
+  const categoryMap = toCategoryMap(categories);
   const [pending, startTransition] = useTransition();
-  const [comments, setComments] = useState<CommentView[] | null>(null);
+  const [commentState, setCommentState] = useState<{
+    taskId: string;
+    items: CommentView[];
+  } | null>(null);
   const taskId = task?.id;
+  const comments = taskId && commentState?.taskId === taskId ? commentState.items : null;
 
   useEffect(() => {
     if (!taskId) return;
     let cancelled = false;
-    setComments(null);
-    getComments(taskId).then((c) => {
-      if (!cancelled) setComments(c);
+    getComments(taskId).then((items) => {
+      if (!cancelled) setCommentState({ taskId, items });
     });
     return () => {
       cancelled = true;
@@ -77,7 +84,7 @@ export function TaskDetailSheet({
         return;
       }
       form.reset();
-      setComments(await getComments(id));
+      setCommentState({ taskId: id, items: await getComments(id) });
     });
   }
 
@@ -100,9 +107,14 @@ export function TaskDetailSheet({
 
           <div className="space-y-5 px-4 pb-6">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded px-2 py-0.5 text-xs ${CATEGORIES[task.category].color}`}>
-                {CATEGORIES[task.category].label}
-              </span>
+              {(() => {
+                const cat = getCategoryMeta(task.category, categoryMap);
+                return (
+                  <span className={`rounded px-2 py-0.5 text-xs ${cat.color}`}>
+                    {cat.label}
+                  </span>
+                );
+              })()}
               <Badge variant="outline">{PRIORITIES[task.priority]} priority</Badge>
               {isAdmin && (
                 <Button

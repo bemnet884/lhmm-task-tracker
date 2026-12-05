@@ -87,7 +87,7 @@ export function NotificationSheet({
                 <Bell className="h-8 w-8 text-muted-foreground/40" />
                 <p className="text-sm font-medium">No notifications yet</p>
                 <p className="text-sm text-muted-foreground">
-                  You'll see assignments, status changes and comments here.
+                  You&apos;ll see assignments, status changes and comments here.
                 </p>
               </div>
             ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { CATEGORIES, PRIORITIES, STATUSES } from "@/lib/task-constants";
+import {
+  getCategoryMeta, PRIORITIES, STATUSES, toCategoryMap, type CategoryItem,
+} from "@/lib/task-constants";
 import type { PickerUser, TaskView } from "@/lib/task-types";
 import { TaskDetailSheet } from "@/components/task-detail-sheet";
 import { TaskDialog } from "../week/task-dialog";
@@ -17,10 +19,11 @@ import { NativeSelect } from "@/components/native-select";
 
 
 export function TaskTable({
-  tasks, title, subtitle, currentUserId, isAdmin, users,
+  tasks, categories, title, subtitle, currentUserId, isAdmin, users,
   defaultStatus, defaultSort, showAssigneeFilter, newTaskDue, openTaskId
 }: {
   tasks: TaskView[];
+  categories: CategoryItem[];
   title: string;
   subtitle: string;
   currentUserId: string;
@@ -32,6 +35,7 @@ export function TaskTable({
   newTaskDue: string;
   openTaskId?: string;
 }) {
+  const categoryMap = useMemo(() => toCategoryMap(categories), [categories]);
   const [pending, startTransition] = useTransition();
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("ALL");
@@ -43,9 +47,11 @@ export function TaskTable({
   const [editing, setEditing] = useState<TaskView | null>(null);
 
   const [detailId, setDetailId] = useState<string | null>(openTaskId ?? null);
-  useEffect(() => {
-    if (openTaskId) setDetailId(openTaskId);
-  }, [openTaskId]);
+  const [prevOpenTaskId, setPrevOpenTaskId] = useState(openTaskId);
+  if (openTaskId && openTaskId !== prevOpenTaskId) {
+    setPrevOpenTaskId(openTaskId);
+    setDetailId(openTaskId);
+  }
 
   const detail = tasks.find((t) => t.id === detailId) ?? null;
 
@@ -124,8 +130,8 @@ export function TaskTable({
           onChange={(e) => setCategory(e.target.value)}
         >
           <option value="ALL">All categories</option>
-          {Object.entries(CATEGORIES).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
+          {categories.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.label}</option>
           ))}
         </NativeSelect>
         <NativeSelect
@@ -191,11 +197,14 @@ export function TaskTable({
                     {t.title}
                   </button>
                   <div className="mt-1">
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-xs ${CATEGORIES[t.category].color}`}
-                    >
-                      {CATEGORIES[t.category].label}
-                    </span>
+                    {(() => {
+                      const cat = getCategoryMeta(t.category, categoryMap);
+                      return (
+                        <span className={`rounded px-1.5 py-0.5 text-xs ${cat.color}`}>
+                          {cat.label}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
@@ -246,9 +255,14 @@ export function TaskTable({
                 {t.title}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                <span className={`rounded px-1.5 py-0.5 ${CATEGORIES[t.category].color}`}>
-                  {CATEGORIES[t.category].label}
-                </span>
+                {(() => {
+                  const cat = getCategoryMeta(t.category, categoryMap);
+                  return (
+                    <span className={`rounded px-1.5 py-0.5 ${cat.color}`}>
+                      {cat.label}
+                    </span>
+                  );
+                })()}
                 <span className="text-muted-foreground">{t.dueLabel}</span>
                 {t.overdue && <span className="text-red-600">Overdue</span>}
               </div>
@@ -278,6 +292,7 @@ export function TaskTable({
         task={detail}
         currentUserId={currentUserId}
         isAdmin={isAdmin}
+        categories={categories}
         onClose={() => setDetailId(null)}
         onEdit={openEdit}
       />
@@ -289,6 +304,7 @@ export function TaskTable({
           task={editing}
           defaultDue={newTaskDue}
           users={users}
+          categories={categories}
         />
       )}
     </div>
