@@ -9,7 +9,7 @@ export const getSession = cache(async () =>
 
 export async function requireUser() {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session || !session.user.active) redirect("/login");
   return session.user;
 }
 

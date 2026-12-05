@@ -172,11 +172,11 @@ export function TaskDetailSheet({
                   </Button>
                 </form>
               ) : null}
-              {task.fileLink ? (
+              {task.fileLink && /^https?:\/\//i.test(task.fileLink) ? (
                 <a
                   href={task.fileLink}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="block truncate text-sm underline"
                 >
                   Open link

@@ -16,19 +16,37 @@ function refreshAll() {
     revalidatePath(p);
 }
 
+const fileLinkSchema = z.union([
+  z
+    .string()
+    .trim()
+    .max(2048, "Link is too long")
+    .url("Link must be a valid URL")
+    .refine((val) => {
+      try {
+        const { protocol } = new URL(val);
+        return protocol === "http:" || protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Link must use http:// or https://"),
+  z.literal(""),
+]);
+
 const taskSchema = z.object({
-  title: z.string().trim().min(2, "Title is too short"),
-  description: z.string().trim().optional(),
+  title: z.string().trim().min(2, "Title is too short").max(200, "Title is too long"),
+  description: z.string().trim().max(5000, "Description is too long").optional(),
   category: z.enum(["SHOOT", "EDITING", "POSTING", "SOCIAL"]),
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
   status: z.enum(["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]).optional(),
   due: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Pick a due date and time"),
-  fileLink: z
-    .union([z.string().trim().url("Link must be a valid URL"), z.literal("")])
-    .optional(),
-  assigneeIds: z.array(z.string()).min(1, "Assign at least one person"),
+  fileLink: fileLinkSchema.optional(),
+  assigneeIds: z
+    .array(z.string())
+    .min(1, "Assign at least one person")
+    .max(100, "Too many assignees"),
 });
 
 async function validAssignees(ids: string[]) {
@@ -66,7 +84,7 @@ export async function createTask(input: unknown): Promise<Result> {
   await notify(
     d.assigneeIds.filter((id) => id !== admin.id),
     `You were assigned: ${task.title}`,
-    "/tasks?task=${task.id}"
+    `/tasks?task=${task.id}`
   );
   refreshAll();
   return { ok: true };
@@ -111,7 +129,7 @@ export async function updateTask(id: string, input: unknown): Promise<Result> {
   await notify(
     d.assigneeIds.filter((uid) => !before.has(uid) && uid !== admin.id),
     `You were assigned: ${d.title}`,
-    "/tasks?task=${id}"
+    `/tasks?task=${id}`
   );
   refreshAll();
   return { ok: true };
@@ -165,7 +183,7 @@ export async function updateStatus(
   await notify(
     [...recipients],
     `${user.name} set "${task.title}" to ${STATUSES[parsed.data]}`,
-    "/tasks?task=${id}"
+    `/tasks?task=${id}`
   );
   refreshAll();
   return { ok: true };
@@ -175,9 +193,7 @@ export async function updateFileLink(
   id: string,
   link: string
 ): Promise<Result> {
-  const parsed = z
-    .union([z.string().trim().url("Link must be a valid URL"), z.literal("")])
-    .safeParse(link.trim());
+  const parsed = fileLinkSchema.safeParse(link.trim());
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0].message };
 
@@ -230,7 +246,7 @@ export async function addComment(
   await notify(
     [...recipients],
     `${user.name} commented on "${task.title}"`,
-    "/tasks?task=${taskId}"
+    `/tasks?task=${taskId}`
   );
   return { ok: true };
 }
