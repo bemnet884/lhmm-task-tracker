@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -14,10 +14,12 @@ import { PasswordInput } from "@/components/password-input";
 export function LoginForm() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [ready, setReady] = useState(false);
-
   // the form only works once JavaScript has loaded
-  useEffect(() => setReady(true), []);
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

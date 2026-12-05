@@ -2,8 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { addDays, dayKey, mondayOf, startOfDay } from "@/lib/dates";
-import { getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
-import { CATEGORIES, STATUSES } from "@/lib/task-constants";
+import { getCategories, getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
+import { getCategoryMeta, STATUSES, toCategoryMap } from "@/lib/task-constants";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -41,7 +41,7 @@ export default async function DashboardPage() {
   const mine = { assignees: { some: { userId: user.id } } };
   const open = { status: { not: "DONE" as const } };
 
-  const [myOpen, dueToday, overdue, doneThisWeek, upNext] = await Promise.all([
+  const [myOpen, dueToday, overdue, doneThisWeek, upNext, categories] = await Promise.all([
     prisma.task.count({ where: { ...mine, ...open } }),
     prisma.task.count({
       where: { ...mine, ...open, dueDate: { gte: dayStart, lt: dayEnd } },
@@ -56,7 +56,9 @@ export default async function DashboardPage() {
       take: 5,
       include: taskInclude,
     }),
+    getCategories(),
   ]);
+  const categoryMap = toCategoryMap(categories);
 
   const team = isAdmin
     ? await Promise.all([
@@ -75,7 +77,7 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold">Welcome, {user.name}</h1>
-        <p className="text-sm text-muted-foreground">Here's where things stand.</p>
+        <p className="text-sm text-muted-foreground">Here&apos;s where things stand.</p>
       </div>
 
       <section className="space-y-3">
@@ -92,7 +94,7 @@ export default async function DashboardPage() {
         <h2 className="font-medium">Up next</h2>
         {upNextViews.length === 0 ? (
           <p className="rounded-md border p-6 text-center text-sm text-muted-foreground">
-            You're all caught up. Nothing is waiting on you.
+            You&apos;re all caught up. Nothing is waiting on you.
           </p>
         ) : (
           <div className="divide-y rounded-md border">
@@ -105,9 +107,14 @@ export default async function DashboardPage() {
                 <div className="space-y-1">
                   <div className="font-medium">{t.title}</div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className={`rounded px-1.5 py-0.5 ${CATEGORIES[t.category].color}`}>
-                      {CATEGORIES[t.category].label}
-                    </span>
+                    {(() => {
+                      const cat = getCategoryMeta(t.category, categoryMap);
+                      return (
+                        <span className={`rounded px-1.5 py-0.5 ${cat.color}`}>
+                          {cat.label}
+                        </span>
+                      );
+                    })()}
                     <span className="text-muted-foreground">{t.dueLabel}</span>
                     {t.overdue && <span className="text-red-600">Overdue</span>}
                   </div>

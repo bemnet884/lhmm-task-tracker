@@ -2,24 +2,12 @@
 
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
+import { memberSchema } from "@/lib/validation";
 
 type Result = { ok: true; inviteLink?: string } | { ok: false; error: string };
-
-const memberSchema = z.object({
-  name: z.string().trim().min(2, "Name is too short").max(100, "Name is too long"),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(254, "Email is too long")
-    .email("Invalid email"),
-  phone: z.string().trim().max(20, "Phone number is too long").optional(),
-  role: z.enum(["ADMIN", "MEMBER"]),
-});
 
 // Uses Better Auth's reset-password flow to mint a token. Our sendResetPassword
 // hook (lib/auth.ts) saves it on the user, so we read it back here.
@@ -71,7 +59,7 @@ export async function addMember(input: unknown): Promise<Result> {
     const inviteLink = await createInviteLink(user.id, email);
     revalidatePath("/admin/team");
     return { ok: true, inviteLink };
-  } catch (e) {
+  } catch {
     revalidatePath("/admin/team");
     return {
       ok: false,

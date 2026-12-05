@@ -1,10 +1,16 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import { randomUUID } from "crypto";
+import { DEFAULT_CATEGORIES } from "../lib/task-constants";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  await prisma.category.createMany({
+    data: [...DEFAULT_CATEGORIES],
+    skipDuplicates: true,
+  });
+
   const email = process.env.SEED_ADMIN_EMAIL!;
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {

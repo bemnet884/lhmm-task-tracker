@@ -1,14 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-
-const profileSchema = z.object({
-  name: z.string().trim().min(2, "Name is too short"),
-  phone: z.string().trim().max(20, "Phone number is too long").optional(),
-});
+import { profileSchema } from "@/lib/validation";
 
 export async function updateProfile(
   input: unknown

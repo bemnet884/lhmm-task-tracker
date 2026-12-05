@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { dayKey } from "@/lib/dates";
-import { getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
+import { getCategories, getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
 import { TaskTable } from "./task-table";
 
 export default async function AllTasksPage({
@@ -13,14 +13,18 @@ export default async function AllTasksPage({
   const { task } = await searchParams;
   const isAdmin = user.role === "ADMIN";
 
-  const tasks = await prisma.task.findMany({
-    orderBy: { dueDate: "desc" },
-    include: taskInclude,
-  });
+  const [tasks, categories] = await Promise.all([
+    prisma.task.findMany({
+      orderBy: { dueDate: "desc" },
+      include: taskInclude,
+    }),
+    getCategories(),
+  ]);
 
   return (
     <TaskTable
       tasks={tasks.map(toTaskView)}
+      categories={categories}
       title="All tasks"
       subtitle="Every task, including past weeks."
       currentUserId={user.id}

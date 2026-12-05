@@ -34,7 +34,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/my-tasks", label: "My tasks", short: "Mine", icon: "mine" },
     { href: "/tasks", label: "All tasks", short: "All", icon: "all" },
     ...(user.role === "ADMIN"
-      ? [{ href: "/admin/team", label: "Team", short: "Team", icon: "team" } as NavLink]
+      ? [
+          { href: "/admin/team", label: "Team", short: "Team", icon: "team" } as NavLink,
+          { href: "/admin/categories", label: "Categories", short: "Tags", icon: "categories" } as NavLink,
+        ]
       : []),
   ];
 

@@ -9,19 +9,20 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import { CATEGORIES, PRIORITIES, STATUSES } from "@/lib/task-constants";
+import { PRIORITIES, STATUSES, type CategoryItem } from "@/lib/task-constants";
 import { createTask, updateTask, deleteTask } from "../tasks/actions";
 import type { BoardTask, PickerUser } from "./week-board";
 import { NativeSelect } from "@/components/native-select";
 
 export function TaskDialog({
-  open, onOpenChange, task, defaultDue, users,
+  open, onOpenChange, task, defaultDue, users, categories,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   task: BoardTask | null;
   defaultDue: string;
   users: PickerUser[];
+  categories: CategoryItem[];
 }) {
   const [pending, startTransition] = useTransition();
 
@@ -71,7 +72,7 @@ export function TaskDialog({
         <DialogHeader>
           <DialogTitle>{task ? "Edit task" : "New task"}</DialogTitle>
           <DialogDescription>
-            Assign one or more people. They'll be notified.
+            Assign one or more people. They&apos;ll be notified.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,10 +98,10 @@ export function TaskDialog({
               <NativeSelect
                 id="category"
                 name="category"
-                defaultValue={task?.category ?? "SHOOT"}
+                defaultValue={task?.category ?? categories[0]?.slug ?? "SHOOTING"}
               >
-                {Object.entries(CATEGORIES).map(([k, v]) => (
-                  <option key={k} value={k}>{v.label}</option>
+                {categories.map((c) => (
+                  <option key={c.slug} value={c.slug}>{c.label}</option>
                 ))}
               </NativeSelect>
             </div>

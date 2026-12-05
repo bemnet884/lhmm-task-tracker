@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { dayKey } from "@/lib/dates";
-import { getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
+import { getCategories, getPickerUsers, taskInclude, toTaskView } from "@/lib/task-queries";
 import { TaskTable } from "../tasks/task-table";
 
 export default async function MyTasksPage({
@@ -13,15 +13,19 @@ export default async function MyTasksPage({
   const { task } = await searchParams;
   const isAdmin = user.role === "ADMIN";
 
-  const tasks = await prisma.task.findMany({
-    where: { assignees: { some: { userId: user.id } } },
-    orderBy: { dueDate: "asc" },
-    include: taskInclude,
-  });
+  const [tasks, categories] = await Promise.all([
+    prisma.task.findMany({
+      where: { assignees: { some: { userId: user.id } } },
+      orderBy: { dueDate: "asc" },
+      include: taskInclude,
+    }),
+    getCategories(),
+  ]);
 
   return (
     <TaskTable
       tasks={tasks.map(toTaskView)}
+      categories={categories}
       title="My tasks"
       subtitle="Tasks assigned to you. Change a status right from the list."
       currentUserId={user.id}

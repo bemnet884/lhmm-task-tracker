@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CATEGORIES, STATUSES } from "@/lib/task-constants";
+import { getCategoryMeta, STATUSES, toCategoryMap, type CategoryItem } from "@/lib/task-constants";
 import type { PickerUser, TaskView } from "@/lib/task-types";
 import { TaskDetailSheet } from "@/components/task-detail-sheet";
 import { TaskDialog } from "./task-dialog";
@@ -15,6 +15,7 @@ export type { PickerUser };
 
 type Props = {
   tasks: TaskView[];
+  categories: CategoryItem[];
   days: { key: string; label: string }[];
   today: string;
   prevStart: string;
@@ -26,8 +27,9 @@ type Props = {
 };
 
 export function WeekBoard({
-  tasks, days, today, prevStart, nextStart, rangeLabel, isAdmin, currentUserId, users,
+  tasks, categories, days, today, prevStart, nextStart, rangeLabel, isAdmin, currentUserId, users,
 }: Props) {
+  const categoryMap = toCategoryMap(categories);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<TaskView | null>(null);
   const [defaultDue, setDefaultDue] = useState("");
@@ -125,11 +127,14 @@ export function WeekBoard({
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-1">
-                      <span
-                        className={`rounded px-1.5 py-0.5 ${CATEGORIES[t.category].color}`}
-                      >
-                        {CATEGORIES[t.category].label}
-                      </span>
+                      {(() => {
+                        const cat = getCategoryMeta(t.category, categoryMap);
+                        return (
+                          <span className={`rounded px-1.5 py-0.5 ${cat.color}`}>
+                            {cat.label}
+                          </span>
+                        );
+                      })()}
                       <span className="text-muted-foreground">{t.timeLabel}</span>
                       {t.overdue && <span className="text-red-600">Overdue</span>}
                     </div>
@@ -156,6 +161,7 @@ export function WeekBoard({
         task={detail}
         currentUserId={currentUserId}
         isAdmin={isAdmin}
+        categories={categories}
         onClose={() => setDetailId(null)}
         onEdit={openEdit}
       />
@@ -167,6 +173,7 @@ export function WeekBoard({
           task={editing}
           defaultDue={defaultDue}
           users={users}
+          categories={categories}
         />
       )}
     </div>

@@ -7,13 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum TaskCategory {
-  SHOOT
-  EDITING
-  POSTING
-  SOCIAL
-}
-
 enum TaskStatus {
   TODO
   IN_PROGRESS
@@ -102,11 +95,22 @@ model Verification {
 }
 
 // ---------- App ----------
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  label     String   @unique
+  color     String   @default("bg-slate-100 text-slate-800")
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([label])
+}
+
 model Task {
   id          String       @id @default(cuid())
   title       String
   description String?
-  category    TaskCategory
+  category    String
   status      TaskStatus   @default(TODO)
   priority    Priority     @default(MEDIUM)
   dueDate     DateTime
@@ -123,6 +127,7 @@ model Task {
   @@index([status, dueDate])
   @@index([status, updatedAt])
   @@index([createdById])
+  @@index([category])
 }
 
 model TaskAssignee {

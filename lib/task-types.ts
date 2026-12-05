@@ -1,10 +1,10 @@
-import type { Category, PriorityKey, Status } from "./task-constants";
+import type { PriorityKey, Status } from "./task-constants";
 
 export type TaskView = {
   id: string;
   title: string;
   description: string | null;
-  category: Category;
+  category: string;
   status: Status;
   priority: PriorityKey;
   fileLink: string | null;

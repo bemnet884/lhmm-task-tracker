@@ -7,6 +7,7 @@ import { requireAdmin, requireUser } from "@/lib/session";
 import { notify } from "@/lib/notify";
 import { timeLabel, parseInputValue } from "@/lib/dates";
 import { STATUSES } from "@/lib/task-constants";
+import { fileLinkSchema, taskSchema } from "@/lib/validation";
 import type { CommentView } from "@/lib/task-types";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -15,39 +16,6 @@ function refreshAll() {
   for (const p of ["/week", "/tasks", "/my-tasks", "/dashboard"])
     revalidatePath(p);
 }
-
-const fileLinkSchema = z.union([
-  z
-    .string()
-    .trim()
-    .max(2048, "Link is too long")
-    .url("Link must be a valid URL")
-    .refine((val) => {
-      try {
-        const { protocol } = new URL(val);
-        return protocol === "http:" || protocol === "https:";
-      } catch {
-        return false;
-      }
-    }, "Link must use http:// or https://"),
-  z.literal(""),
-]);
-
-const taskSchema = z.object({
-  title: z.string().trim().min(2, "Title is too short").max(200, "Title is too long"),
-  description: z.string().trim().max(5000, "Description is too long").optional(),
-  category: z.enum(["SHOOT", "EDITING", "POSTING", "SOCIAL"]),
-  priority: z.enum(["LOW", "MEDIUM", "HIGH"]),
-  status: z.enum(["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]).optional(),
-  due: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Pick a due date and time"),
-  fileLink: fileLinkSchema.optional(),
-  assigneeIds: z
-    .array(z.string())
-    .min(1, "Assign at least one person")
-    .max(100, "Too many assignees"),
-});
 
 async function validAssignees(ids: string[]) {
   const users = await prisma.user.findMany({
@@ -66,6 +34,13 @@ export async function createTask(input: unknown): Promise<Result> {
 
   if (!(await validAssignees(d.assigneeIds))) {
     return { ok: false, error: "One of the selected members is not available" };
+  }
+  const cat = await prisma.category.findUnique({
+    where: { slug: d.category },
+    select: { slug: true },
+  });
+  if (!cat) {
+    return { ok: false, error: "Selected category no longer exists" };
   }
 
   const task = await prisma.task.create({
@@ -99,6 +74,13 @@ export async function updateTask(id: string, input: unknown): Promise<Result> {
 
   if (!(await validAssignees(d.assigneeIds))) {
     return { ok: false, error: "One of the selected members is not available" };
+  }
+  const cat = await prisma.category.findUnique({
+    where: { slug: d.category },
+    select: { slug: true },
+  });
+  if (!cat) {
+    return { ok: false, error: "Selected category no longer exists" };
   }
 
   const existing = await prisma.task.findUnique({
